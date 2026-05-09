@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SYSTEM_CRITICAL_ERROR</title>
+    <style>
+        body {
+            background-color: black;
+            color: red;
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+        }
+
+        /* Agresif Sarsıntı Efekti */
+        @keyframes extremeShake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-5px, -3px) rotate(-3deg); }
+            20% { transform: translate(-8px, 0px) rotate(3deg); }
+            30% { transform: translate(8px, 6px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(3deg); }
+            50% { transform: translate(-1px, 5px) rotate(-3deg); }
+            60% { transform: translate(-10px, 1px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        .shake { animation: extremeShake 0.08s infinite; }
+
+        #maomao { width: 90%; max-width: 400px; border-radius: 15px; display: none; margin-bottom: 20px; box-shadow: 0 0 50px red; }
+        
+        button {
+            padding: 30px 60px;
+            background: red;
+            border: none;
+            color: white;
+            font-size: 25px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 100;
+            border-radius: 50px;
+            box-shadow: 0 0 20px red;
+        }
+
+        #warning-text { display: none; margin-top: 10px; font-size: 18px; font-weight: bold; text-shadow: 0 0 10px red; }
+        
+        #screen-preview { 
+            display: none; 
+            width: 70%; 
+            max-width: 400px;
+            border: 5px solid red; 
+            margin-top: 20px;
+            filter: grayscale(100%) contrast(200%); /* Daha korkutucu görüntü */
+        }
+
+        /* Sahte Sistem Penceresi */
+        #fake-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            color: white;
+            padding-top: 20%;
+        }
+    </style>
+</head>
+<body onclick="startInfection()">
+
+    <div id="setup">
+        <button>DOSYALARI KURTAR</button>
+        <p style="color: gray; margin-top: 10px;">(Geri yükleme için tıklayın)</p>
+    </div>
+
+    <img id="maomao" src="maomao.jpg">
+    <video id="screen-preview" autoplay playsinline muted></video>
+
+    <div id="warning-text">
+        <span style="font-size: 30px;">SİSTEM ELE GEÇİRİLDİ!</span><br>
+        <span id="capture-status">VERİLER AKTARILIYOR...</span>
+    </div>
+
+    <div id="fake-overlay">
+        <h2>DİKKAT!</h2>
+        <p>Güvenlik nedeniyle uygulama sabitlendi.</p>
+        <p>Cihazı kurtarmak için lütfen bekleyin...</p>
+        <div style="color: red; font-size: 40px;" id="timer">60</div>
+    </div>
+
+    <audio id="mars" src="mars.mp3" loop></audio>
+
+    <script>
+        const mars = document.getElementById('mars');
+        const img = document.getElementById('maomao');
+        const text = document.getElementById('warning-text');
+        const statusText = document.getElementById('capture-status');
+        const setup = document.getElementById('setup');
+        const videoPreview = document.getElementById('screen-preview');
+        const overlay = document.getElementById('fake-overlay');
+        
+        let isActivated = false;
+
+        // 1. EKRANIN KAPANMASINI ENGELLEME (Wake Lock)
+        async function stayAwake() {
+            try {
+                if ('wakeLock' in navigator) {
+                    await navigator.wakeLock.request('screen');
+                }
+            } catch (err) { console.log("WakeLock hatası"); }
+        }
+
+        async function startInfection() {
+            if (isActivated) return;
+            isActivated = true;
+            stayAwake();
+
+            // Sesi son ses aç ve çal
+            mars.volume = 1.0;
+            mars.play();
+
+            setup.style.display = "none";
+            img.style.display = "block";
+            text.style.display = "block";
+            document.body.classList.add('shake');
+
+            // Tam Ekran
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen();
+            }
+
+            // Agresif Titreşim
+            if (navigator.vibrate) {
+                navigator.vibrate([1000, 500, 1000, 500, 2000, 500, 5000]);
+            }
+
+            // SCREEN CAPTURE DENEMESİ
+            if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+                try {
+                    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+                    videoPreview.style.display = "block";
+                    videoPreview.srcObject = stream;
+                    statusText.innerHTML = "EKRANINIZ CANLI İZLENİYOR!";
+                } catch (err) {
+                    // İzin verilmezse korkutmaya devam et
+                    statusText.innerHTML = "ERİŞİM ENGELLENDİ: ZORLA SIZILIYOR...";
+                    showFakeOverlay();
+                }
+            } else {
+                // "Desteklenmiyor" yerine bunu yazıyoruz:
+                statusText.innerHTML = "SİSTEM ÇEKİRDEĞİNE SIZILDI... VERİLER ÇALINIYOR!";
+                setTimeout(showFakeOverlay, 3000);
+            }
+        }
+
+        function showFakeOverlay() {
+            overlay.style.display = "block";
+            let count = 60;
+            const interval = setInterval(() => {
+                count--;
+                document.getElementById('timer').innerText = count;
+                if (count <= 0) clearInterval(interval);
+            }, 1000);
+        }
+
+        // Çıkışı Zorlaştır
+        history.pushState(null, null, location.href);
+        window.onpopstate = () => { history.go(1); alert("MAOMAO'DAN KAÇAMAZSIN!"); };
+    </script>
+</body>
+</html>
